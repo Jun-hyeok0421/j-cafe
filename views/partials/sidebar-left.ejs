@@ -1,0 +1,85 @@
+<aside class="sidebar-left">
+  <!-- 카페 정보 & 내 프로필 박스 -->
+  <section class="card profile-card">
+    <div class="cafe-brand-strip">
+      <div class="cafe-emblem">J</div>
+      <div>
+        <div class="cafe-name-ko">J-CAFE 공식 커뮤니티</div>
+        <div class="cafe-meta-line">회원 <strong><%= cafeStats.memberCount %></strong>명 · 전체글 <strong><%= cafeStats.totalPosts %></strong>개</div>
+      </div>
+    </div>
+
+    <div class="profile-body">
+      <% if (currentUser) { %>
+        <div class="user-summary">
+          <div class="user-avatar" aria-hidden="true">
+            <%= currentUser.nickname.charAt(0).toUpperCase() %>
+          </div>
+          <div class="user-identity">
+            <div class="user-nickname"><%= currentUser.nickname %></div>
+            <div class="user-id">@<%= currentUser.username %></div>
+          </div>
+        </div>
+
+        <div class="user-stats-grid">
+          <div class="user-stat-item">
+            <span class="stat-label">작성한 글</span>
+            <strong class="stat-value"><%= currentUser.postCount %></strong>
+          </div>
+          <div class="user-stat-item">
+            <span class="stat-label">작성 댓글</span>
+            <strong class="stat-value"><%= currentUser.commentCount %></strong>
+          </div>
+        </div>
+
+        <div class="profile-actions">
+          <a href="/?mine=1" class="btn btn-outline btn-block <%= mineFilter ? 'is-active-filter' : '' %>">
+            내 글 보기
+          </a>
+          <a href="/posts/new" class="btn btn-primary btn-block">
+            카페 글쓰기
+          </a>
+        </div>
+      <% } else { %>
+        <div class="guest-box">
+          <p class="guest-title">J-CAFE 회원이 되어보세요!</p>
+          <p class="guest-desc">로그인 후 글쓰기, 이미지 업로드, 댓글 소통을 이용할 수 있습니다.</p>
+          <div class="profile-actions">
+            <a href="/auth/login" class="btn btn-primary btn-block">로그인</a>
+            <a href="/auth/register" class="btn btn-outline btn-block">회원가입</a>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- 카테고리 게시판 목록 -->
+  <nav class="card category-card" aria-label="게시판 카테고리">
+    <div class="card-header-title">
+      <span>게시판 목록</span>
+    </div>
+    <ul class="category-list">
+      <% categories.forEach((cat) => { %>
+        <%
+          const isAll = cat === '전체글보기';
+          const count = isAll ? cafeStats.totalPosts : (cafeStats.categoryCounts[cat] || 0);
+          const href = isAll ? '/' : `/?category=${encodeURIComponent(cat)}`;
+          const isActive = !mineFilter && currentPath === '/' && activeCategory === cat;
+        %>
+        <li>
+          <a href="<%= href %>" class="category-link <%= isActive ? 'active' : '' %>">
+            <span class="category-name">
+              <% if (cat === '공지사항') { %>
+                <span class="cat-dot cat-dot-notice"></span>
+              <% } else { %>
+                <span class="cat-dot"></span>
+              <% } %>
+              <%= cat %>
+            </span>
+            <span class="category-count"><%= count %></span>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </nav>
+</aside>

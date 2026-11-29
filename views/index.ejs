@@ -1,0 +1,158 @@
+<%- include('./partials/header') %>
+
+<!-- 카페 메인 배너 -->
+<section class="hero-banner">
+  <div class="hero-banner-text">
+    <span class="hero-badge">BLUE COMMUNITY · J-CAFE</span>
+    <h1 class="hero-title">함께 배우고 나누는 J-CAFE 커뮤니티</h1>
+    <p class="hero-subtitle">자유로운 일상 이야기부터 질문&amp;답변, 유익한 정보 공유까지 지금 바로 참여해 보세요.</p>
+  </div>
+  <div class="hero-banner-action">
+    <% if (currentUser) { %>
+      <a href="/posts/new" class="btn btn-white">새 글 작성하기</a>
+    <% } else { %>
+      <a href="/auth/register" class="btn btn-white">카페 가입하기</a>
+    <% } %>
+  </div>
+</section>
+
+<!-- 게시판 본문 카드 -->
+<section class="card board-card">
+  <div class="board-toolbar">
+    <div class="board-title-group">
+      <h2 class="board-title">
+        <% if (mineOnly) { %>
+          내가 작성한 글
+        <% } else { %>
+          <%= category %>
+        <% } %>
+      </h2>
+      <span class="board-count">총 <strong><%= pagination.totalCount %></strong>개의 글</span>
+      <% if (keyword) { %>
+        <span class="search-chip">
+          검색: "<%= keyword %>"
+          <a href="<%= category !== '전체글보기' ? `/?category=${encodeURIComponent(category)}` : '/' %>" class="search-chip-clear" title="검색 초기화">&times;</a>
+        </span>
+      <% } %>
+    </div>
+
+    <div class="board-toolbar-actions">
+      <% if (mineOnly) { %>
+        <a href="/" class="btn btn-outline btn-sm">전체글 보기</a>
+      <% } %>
+      <a href="/posts/new<%= category !== '전체글보기' ? `?category=${encodeURIComponent(category)}` : '' %>" class="btn btn-primary btn-sm">
+        글쓰기
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="board-table">
+      <thead>
+        <tr>
+          <th class="col-category">말머리</th>
+          <th class="col-title">제목</th>
+          <th class="col-author">작성자</th>
+          <th class="col-date">작성일</th>
+          <th class="col-views">조회</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (pinnedNotices && pinnedNotices.length > 0) { %>
+          <% pinnedNotices.forEach((notice) => { %>
+            <tr class="row-notice">
+              <td class="col-category">
+                <span class="badge badge-notice">공지</span>
+              </td>
+              <td class="col-title">
+                <a href="/posts/<%= notice.id %>" class="post-title-link is-notice">
+                  <span class="post-title-text"><%= notice.title %></span>
+                  <% if (notice.comment_count > 0) { %>
+                    <span class="comment-count-badge">[<%= notice.comment_count %>]</span>
+                  <% } %>
+                </a>
+              </td>
+              <td class="col-author"><%= notice.author_nickname %></td>
+              <td class="col-date"><%= formatBoardDate(notice.created_at) %></td>
+              <td class="col-views"><%= notice.views %></td>
+            </tr>
+          <% }) %>
+        <% } %>
+
+        <% if (posts.length === 0) { %>
+          <tr>
+            <td colspan="5" class="empty-state">
+              <div class="empty-state-inner">
+                <p class="empty-title">등록된 게시글이 없습니다.</p>
+                <p class="empty-desc">
+                  <% if (keyword) { %>
+                    "<%= keyword %>"에 대한 검색 결과가 없습니다. 다른 키워드로 검색해 보세요.
+                  <% } else { %>
+                    첫 번째 게시글의 주인공이 되어 보세요!
+                  <% } %>
+                </p>
+                <a href="/posts/new" class="btn btn-primary btn-sm">첫 글 작성하기</a>
+              </div>
+            </td>
+          </tr>
+        <% } else { %>
+          <% posts.forEach((post) => { %>
+            <tr>
+              <td class="col-category">
+                <span class="badge <%= post.category === '공지사항' ? 'badge-notice' : 'badge-category' %>">
+                  <%= post.category %>
+                </span>
+              </td>
+              <td class="col-title">
+                <a href="/posts/<%= post.id %>" class="post-title-link">
+                  <span class="post-title-text"><%= post.title %></span>
+                  <% if (post.image_path) { %>
+                    <span class="image-indicator" title="이미지 첨부됨" aria-label="이미지 첨부됨">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="3" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="M21 15l-5-5L5 21" />
+                      </svg>
+                    </span>
+                  <% } %>
+                  <% if (post.comment_count > 0) { %>
+                    <span class="comment-count-badge">[<%= post.comment_count %>]</span>
+                  <% } %>
+                </a>
+              </td>
+              <td class="col-author"><%= post.author_nickname %></td>
+              <td class="col-date"><%= formatBoardDate(post.created_at) %></td>
+              <td class="col-views"><%= post.views %></td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if (pagination.totalPages > 1) { %>
+    <nav class="pagination" aria-label="페이지 이동">
+      <%
+        const buildPageUrl = (targetPage) => {
+          const qs = new URLSearchParams();
+          if (category && category !== '전체글보기') qs.set('category', category);
+          if (keyword) qs.set('q', keyword);
+          if (mineOnly) qs.set('mine', '1');
+          qs.set('page', String(targetPage));
+          return `/?${qs.toString()}`;
+        };
+      %>
+      <% if (pagination.page > 1) { %>
+        <a href="<%= buildPageUrl(pagination.page - 1) %>" class="page-link">&lsaquo; 이전</a>
+      <% } %>
+      <% for (let p = 1; p <= pagination.totalPages; p += 1) { %>
+        <a href="<%= buildPageUrl(p) %>" class="page-link <%= p === pagination.page ? 'active' : '' %>"><%= p %></a>
+      <% } %>
+      <% if (pagination.page < pagination.totalPages) { %>
+        <a href="<%= buildPageUrl(pagination.page + 1) %>" class="page-link">다음 &rsaquo;</a>
+      <% } %>
+    </nav>
+  <% } %>
+</section>
+
+<%- include('./partials/footer') %>

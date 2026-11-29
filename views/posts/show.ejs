@@ -1,0 +1,123 @@
+<%- include('../partials/header') %>
+
+<article class="card post-detail-card">
+  <div class="post-detail-header">
+    <div class="post-detail-top">
+      <a href="/?category=<%= encodeURIComponent(post.category) %>" class="badge <%= post.category === '공지사항' ? 'badge-notice' : 'badge-category' %>">
+        <%= post.category %>
+      </a>
+      <a href="/?category=<%= encodeURIComponent(post.category) %>" class="back-to-list-link">목록으로 &rsaquo;</a>
+    </div>
+
+    <h1 class="post-detail-title"><%= post.title %></h1>
+
+    <div class="post-detail-meta">
+      <div class="post-author-info">
+        <div class="author-avatar-sm" aria-hidden="true">
+          <%= post.author_nickname.charAt(0).toUpperCase() %>
+        </div>
+        <div>
+          <div class="author-name"><%= post.author_nickname %></div>
+          <div class="post-sub-meta">
+            <span><%= formatDetailDate(post.created_at) %></span>
+            <span class="meta-sep">·</span>
+            <span>조회 <%= post.views %></span>
+          </div>
+        </div>
+      </div>
+
+      <% if (currentUser && currentUser.id === post.user_id) { %>
+        <div class="post-owner-actions">
+          <a href="/posts/<%= post.id %>/edit" class="btn btn-outline btn-sm">수정</a>
+          <form action="/posts/<%= post.id %>/delete" method="POST" class="inline-form" data-confirm="정말 이 게시글을 삭제하시겠습니까?">
+            <button type="submit" class="btn btn-danger-outline btn-sm">삭제</button>
+          </form>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="post-detail-body">
+    <% if (post.image_path) { %>
+      <div class="post-image-wrapper">
+        <img src="<%= post.image_path %>" alt="<%= post.title %> 첨부 이미지" class="post-detail-image" />
+      </div>
+    <% } %>
+
+    <div class="post-text-content"><%= post.content %></div>
+  </div>
+
+  <div class="post-detail-footer">
+    <a href="/" class="btn btn-outline btn-sm">전체 목록</a>
+    <% if (currentUser) { %>
+      <a href="/posts/new?category=<%= encodeURIComponent(post.category) %>" class="btn btn-primary btn-sm">글쓰기</a>
+    <% } %>
+  </div>
+</article>
+
+<!-- 댓글 영역 -->
+<section id="comments" class="card comments-card">
+  <div class="comments-header">
+    <h2 class="comments-title">댓글 <span class="comments-count"><%= comments.length %></span></h2>
+  </div>
+
+  <% if (comments.length === 0) { %>
+    <div class="comments-empty">아직 작성된 댓글이 없습니다. 첫 댓글을 남겨보세요!</div>
+  <% } else { %>
+    <ul class="comment-list">
+      <% comments.forEach((comment) => { %>
+        <li class="comment-item">
+          <div class="comment-meta-row">
+            <div class="comment-author-wrap">
+              <span class="comment-avatar"><%= comment.author_nickname.charAt(0).toUpperCase() %></span>
+              <strong class="comment-author"><%= comment.author_nickname %></strong>
+              <% if (comment.user_id === post.user_id) { %>
+                <span class="writer-badge">작성자</span>
+              <% } %>
+              <span class="comment-date"><%= formatDetailDate(comment.created_at) %></span>
+            </div>
+
+            <% if (currentUser && currentUser.id === comment.user_id) { %>
+              <form
+                action="/posts/<%= post.id %>/comments/<%= comment.id %>/delete"
+                method="POST"
+                class="inline-form"
+                data-confirm="댓글을 삭제하시겠습니까?"
+              >
+                <button type="submit" class="comment-delete-btn">삭제</button>
+              </form>
+            <% } %>
+          </div>
+          <div class="comment-body"><%= comment.content %></div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <div class="comment-form-wrap">
+    <% if (currentUser) { %>
+      <form action="/posts/<%= post.id %>/comments" method="POST" class="comment-form">
+        <div class="comment-form-author">
+          <strong><%= currentUser.nickname %></strong>님으로 댓글 작성
+        </div>
+        <textarea
+          name="content"
+          rows="3"
+          class="form-control"
+          placeholder="따뜻하고 건전한 댓글을 남겨주세요."
+          required
+        ></textarea>
+        <div class="comment-form-submit">
+          <button type="submit" class="btn btn-primary btn-sm">댓글 등록</button>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="comment-login-prompt">
+        <span>댓글을 작성하려면 로그인이 필요합니다.</span>
+        <a href="/auth/login?next=<%= encodeURIComponent(`/posts/${post.id}`) %>" class="btn btn-outline btn-sm">로그인하기</a>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>
